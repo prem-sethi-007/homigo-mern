@@ -78,6 +78,7 @@ export default function Register() {
           value={form.password}
           onChange={updateField}
           minLength={6}
+          maxLength={72}
           required
           autoComplete="new-password"
         />

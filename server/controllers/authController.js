@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const { validationMessage } = require('../utils/validationMessage');
 
 function signToken(userId) {
   return jwt.sign({ id: userId }, process.env.JWT_SECRET, {
@@ -21,6 +22,13 @@ async function register(req, res) {
         .status(400)
         .json({ message: 'email and password must be strings' });
     }
+    // bcrypt only uses the first 72 bytes of a password; anything longer
+    // would let a different password with the same first 72 bytes log in.
+    if (Buffer.byteLength(password, 'utf8') > 72) {
+      return res
+        .status(400)
+        .json({ message: 'Password must be at most 72 characters' });
+    }
 
     const existing = await User.findOne({ email: email.toLowerCase() });
     if (existing) {
@@ -40,7 +48,7 @@ async function register(req, res) {
     res.status(201).json({ token, user });
   } catch (err) {
     if (err.name === 'ValidationError') {
-      return res.status(400).json({ message: err.message });
+      return res.status(400).json({ message: validationMessage(err) });
     }
     if (err.code === 11000) {
       return res.status(409).json({ message: 'Email already registered' });

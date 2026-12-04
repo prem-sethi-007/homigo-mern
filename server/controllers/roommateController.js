@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const RoommateProfile = require('../models/RoommateProfile');
+const { validationMessage } = require('../utils/validationMessage');
 const { computeCompatibility } = require('../utils/compatibility');
 
 const UPDATABLE_FIELDS = [
@@ -16,10 +17,12 @@ const UPDATABLE_FIELDS = [
   'bio',
 ];
 
+// Copies only the allowed fields. A field sent as null means "clear it":
+// it becomes undefined, which Mongoose removes from the document.
 function pickAllowed(body) {
   const data = {};
   UPDATABLE_FIELDS.forEach((k) => {
-    if (k in body) data[k] = body[k];
+    if (k in body) data[k] = body[k] === null ? undefined : body[k];
   });
   return data;
 }
@@ -53,7 +56,7 @@ async function createMyProfile(req, res) {
     res.status(201).json({ profile });
   } catch (err) {
     if (err.name === 'ValidationError') {
-      return res.status(400).json({ message: err.message });
+      return res.status(400).json({ message: validationMessage(err) });
     }
     if (err.code === 11000) {
       return res
@@ -78,7 +81,7 @@ async function updateMyProfile(req, res) {
     res.json({ profile });
   } catch (err) {
     if (err.name === 'ValidationError') {
-      return res.status(400).json({ message: err.message });
+      return res.status(400).json({ message: validationMessage(err) });
     }
     console.error('updateMyProfile error:', err);
     res.status(500).json({ message: 'Server error' });
@@ -90,7 +93,7 @@ async function listProfiles(req, res) {
     const profiles = await RoommateProfile.find({
       user: { $ne: req.user._id },
     })
-      .populate('user', 'name email city')
+      .populate('user', 'name city')
       .sort({ updatedAt: -1 });
     res.json({ profiles });
   } catch (err) {
@@ -127,7 +130,7 @@ async function getRecommendations(req, res) {
 
     const others = await RoommateProfile.find({
       user: { $ne: req.user._id },
-    }).populate('user', 'name email city');
+    }).populate('user', 'name city');
 
     const ranked = others
       .map((p) => {

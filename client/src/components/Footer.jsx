@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
 export default function Footer() {
+  const { user } = useAuth();
   return (
     <footer className="mt-auto bg-ink text-cream-soft">
       <div className="h-1 bg-gradient-to-r from-brand via-cream to-sage" />
@@ -41,16 +43,33 @@ export default function Footer() {
               Account
             </p>
             <ul className="mt-5 space-y-3 text-sm">
-              <li>
-                <Link to="/register" className="hover:text-cream transition">
-                  Sign up
-                </Link>
-              </li>
-              <li>
-                <Link to="/login" className="hover:text-cream transition">
-                  Log in
-                </Link>
-              </li>
+              {user ? (
+                <>
+                  <li>
+                    <Link to="/dashboard" className="hover:text-cream transition">
+                      Dashboard
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/favorites" className="hover:text-cream transition">
+                      Favorites
+                    </Link>
+                  </li>
+                </>
+              ) : (
+                <>
+                  <li>
+                    <Link to="/register" className="hover:text-cream transition">
+                      Sign up
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/login" className="hover:text-cream transition">
+                      Log in
+                    </Link>
+                  </li>
+                </>
+              )}
             </ul>
           </div>
         </div>
