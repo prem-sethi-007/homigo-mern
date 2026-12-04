@@ -36,21 +36,35 @@ function hydrate(p) {
   };
 }
 
+// "HSR, Koramangala, hsr" -> ['HSR', 'Koramangala'] (trimmed, no empties,
+// no case-insensitive duplicates).
+function toList(text) {
+  const seen = new Set();
+  return text
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => {
+      const key = s.toLowerCase();
+      if (!s || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
+// Empty optional fields are sent as null (not undefined): JSON drops
+// undefined, so the server would never learn that a field was cleared.
 function toPayload(f) {
   return {
-    age: f.age === '' ? undefined : Number(f.age),
-    gender: f.gender || undefined,
+    age: f.age === '' ? null : Number(f.age),
+    gender: f.gender || null,
     occupation: f.occupation.trim(),
     city: f.city.trim(),
-    budgetMin: f.budgetMin === '' ? undefined : Number(f.budgetMin),
-    budgetMax: f.budgetMax === '' ? undefined : Number(f.budgetMax),
-    preferredAreas: f.preferredAreas
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean),
-    lifestyle: f.lifestyle || undefined,
-    smoking: f.smoking || undefined,
-    pets: f.pets || undefined,
+    budgetMin: f.budgetMin === '' ? null : Number(f.budgetMin),
+    budgetMax: f.budgetMax === '' ? null : Number(f.budgetMax),
+    preferredAreas: toList(f.preferredAreas),
+    lifestyle: f.lifestyle || null,
+    smoking: f.smoking || null,
+    pets: f.pets || null,
     bio: f.bio.trim(),
   };
 }

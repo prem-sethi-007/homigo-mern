@@ -23,6 +23,14 @@ if (process.env.NODE_ENV === 'production' && process.env.JWT_SECRET.length < 32)
 }
 
 const app = express();
+app.disable('x-powered-by'); // don't advertise the framework in every response
+
+// On Render, requests reach Express through Render's proxy, so the socket IP
+// is the proxy's, not the visitor's. Trusting one proxy hop makes req.ip the
+// real visitor IP (read from X-Forwarded-For), which the rate limiters need -
+// otherwise every visitor would share one counter. Locally there is no proxy
+// and req.ip is simply the socket address. Override with TRUST_PROXY.
+app.set('trust proxy', Number(process.env.TRUST_PROXY ?? 1));
 
 // CORS: always allow local dev origins, plus any origins listed in
 // FRONTEND_URL (comma-separated).

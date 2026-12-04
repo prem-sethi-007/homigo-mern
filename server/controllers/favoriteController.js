@@ -49,7 +49,7 @@ async function getFavorites(req, res) {
   try {
     const user = await User.findById(req.user._id).populate({
       path: 'favorites',
-      populate: { path: 'owner', select: 'name email city' },
+      populate: { path: 'owner', select: 'name city' },
     });
     const properties = (user.favorites || []).filter(Boolean);
     res.json({ properties });

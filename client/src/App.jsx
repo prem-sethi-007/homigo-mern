@@ -18,10 +18,12 @@ import Roommates from './pages/Roommates';
 import Recommended from './pages/Recommended';
 import RoommateDetails from './pages/RoommateDetails';
 import RoommateProfile from './pages/RoommateProfile';
+import ScrollToTop from './components/ScrollToTop';
 
 export default function App() {
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <AuthProvider>
         <div className="min-h-screen flex flex-col">
           <Navbar />

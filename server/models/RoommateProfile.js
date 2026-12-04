@@ -65,4 +65,18 @@ const roommateProfileSchema = new mongoose.Schema(
   }
 );
 
+// A budget range only makes sense if min <= max.
+roommateProfileSchema.pre('validate', function () {
+  if (
+    typeof this.budgetMin === 'number' &&
+    typeof this.budgetMax === 'number' &&
+    this.budgetMin > this.budgetMax
+  ) {
+    this.invalidate(
+      'budgetMin',
+      'Minimum budget cannot be more than maximum budget'
+    );
+  }
+});
+
 module.exports = mongoose.model('RoommateProfile', roommateProfileSchema);

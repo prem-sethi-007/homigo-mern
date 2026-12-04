@@ -200,7 +200,7 @@ function Detail({ property }) {
               <div className="mt-4 flex flex-wrap gap-2">
                 {amenities.map((a, i) => (
                   <span
-                    key={a}
+                    key={`${a}-${i}`}
                     className={`text-sm border px-4 py-1.5 rounded-full ${
                       AMENITY_TINTS[i % AMENITY_TINTS.length]
                     }`}

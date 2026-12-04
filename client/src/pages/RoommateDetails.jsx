@@ -183,9 +183,9 @@ function Detail({ profile }) {
                 Preferred areas
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
-                {preferredAreas.map((a) => (
+                {preferredAreas.map((a, i) => (
                   <span
-                    key={a}
+                    key={`${a}-${i}`}
                     className="text-sm bg-white border border-line text-ink px-4 py-1.5 rounded-full"
                   >
                     {a}

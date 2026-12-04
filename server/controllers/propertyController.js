@@ -1,5 +1,7 @@
 const mongoose = require('mongoose');
 const Property = require('../models/Property');
+const { validationMessage } = require('../utils/validationMessage');
+const User = require('../models/User');
 
 const UPDATABLE_FIELDS = [
   'title',
@@ -15,10 +17,12 @@ const UPDATABLE_FIELDS = [
   'available',
 ];
 
+// Copies only the allowed fields. A field sent as null means "clear it":
+// it becomes undefined, which Mongoose removes from the document.
 function pickAllowed(body) {
   const data = {};
   UPDATABLE_FIELDS.forEach((k) => {
-    if (k in body) data[k] = body[k];
+    if (k in body) data[k] = body[k] === null ? undefined : body[k];
   });
   return data;
 }
@@ -31,7 +35,7 @@ async function createProperty(req, res) {
     res.status(201).json({ property });
   } catch (err) {
     if (err.name === 'ValidationError') {
-      return res.status(400).json({ message: err.message });
+      return res.status(400).json({ message: validationMessage(err) });
     }
     console.error('createProperty error:', err);
     res.status(500).json({ message: 'Server error' });
@@ -74,7 +78,7 @@ async function getProperties(req, res) {
     if (Object.keys(rent).length) query.rent = rent;
 
     const properties = await Property.find(query)
-      .populate('owner', 'name email city')
+      .populate('owner', 'name city')
       .sort({ createdAt: -1 });
     res.json({ properties });
   } catch (err) {
@@ -90,7 +94,7 @@ async function getPropertyById(req, res) {
     }
     const property = await Property.findById(req.params.id).populate(
       'owner',
-      'name email city phone'
+      'name email city'
     );
     if (!property) {
       return res.status(404).json({ message: 'Property not found' });
@@ -123,7 +127,7 @@ async function updateProperty(req, res) {
     res.json({ property });
   } catch (err) {
     if (err.name === 'ValidationError') {
-      return res.status(400).json({ message: err.message });
+      return res.status(400).json({ message: validationMessage(err) });
     }
     console.error('updateProperty error:', err);
     res.status(500).json({ message: 'Server error' });
@@ -145,6 +149,11 @@ async function deleteProperty(req, res) {
         .json({ message: 'Not authorized to delete this property' });
     }
     await property.deleteOne();
+    // Remove the deleted listing from every user's favorites too.
+    await User.updateMany(
+      { favorites: property._id },
+      { $pull: { favorites: property._id } }
+    );
     res.json({ message: 'Property deleted' });
   } catch (err) {
     console.error('deleteProperty error:', err);
