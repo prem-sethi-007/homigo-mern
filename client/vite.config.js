@@ -6,4 +6,11 @@ export default defineConfig({
   server: {
     port: 5173,
   },
+  // `npm test`: jsdom gives the tests a browser-like page in Node.
+  test: {
+    environment: 'jsdom',
+    setupFiles: './src/test/setup.js',
+    include: ['src/**/*.test.{js,jsx}'],
+    restoreMocks: true,
+  },
 });

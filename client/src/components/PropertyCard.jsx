@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getFallbackImage } from '../utils/propertyImage';
 
@@ -42,6 +42,7 @@ function HeartIcon({ filled }) {
 export default function PropertyCard({ property }) {
   const { user, isFavorited, toggleFavorite } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [pending, setPending] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
 
@@ -66,7 +67,7 @@ export default function PropertyCard({ property }) {
     e.preventDefault();
     e.stopPropagation();
     if (!user) {
-      navigate('/login');
+      navigate('/login', { state: { from: location } });
       return;
     }
     if (pending) return;

@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
+import { setSessionEndHandler } from '../services/api';
 import { authService } from '../services/authService';
 import { propertyService } from '../services/propertyService';
 
@@ -16,6 +17,7 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    setSessionEndHandler(logout);
     const token = localStorage.getItem(TOKEN_KEY);
     if (!token) {
       setLoading(false);
@@ -27,12 +29,9 @@ export function AuthProvider({ children }) {
         setUser(data.user);
         setFavoriteIds(idsFromUser(data.user));
       })
-      .catch((err) => {
-        // Only drop the session when the server says the token is bad.
+      .catch(() => {
+        // The saved token is kept: only a 401 removes it (see setSessionEndHandler).
         // A cold-starting host, network blip or 5xx must not log people out.
-        if (err.response?.status === 401) {
-          localStorage.removeItem(TOKEN_KEY);
-        }
         setUser(null);
         setFavoriteIds(new Set());
       })
@@ -65,17 +64,22 @@ export function AuthProvider({ children }) {
 
   async function toggleFavorite(id) {
     const sid = String(id);
-    const previous = favoriteIds;
-    const next = new Set(previous);
-    const was = previous.has(sid);
-    if (was) next.delete(sid);
-    else next.add(sid);
-    setFavoriteIds(next);
+    const was = favoriteIds.has(sid);
+    // Changes only this one id, so hearts tapped at the same time do not undo
+    // each other.
+    const mark = (saved) =>
+      setFavoriteIds((current) => {
+        const next = new Set(current);
+        if (saved) next.add(sid);
+        else next.delete(sid);
+        return next;
+      });
+    mark(!was);
     try {
       if (was) await propertyService.removeFavorite(sid);
       else await propertyService.addFavorite(sid);
     } catch (err) {
-      setFavoriteIds(previous);
+      mark(was);
       throw err;
     }
   }

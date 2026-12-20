@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { propertyService } from '../services/propertyService';
 import PropertyCard from '../components/PropertyCard';
@@ -20,31 +20,67 @@ export default function Properties() {
   const [activeFilters, setActiveFilters] = useState(EMPTY_FILTERS);
   const [state, setState] = useState({ status: 'loading' });
 
-  function load(f) {
-    let active = true;
+  // Counts requests, so a slow answer to an older one can be ignored.
+  const latest = useRef(0);
+
+  async function load(f) {
+    const request = ++latest.current;
     setState({ status: 'loading' });
-    propertyService
-      .list(toParams(f))
-      .then((data) => {
-        if (active)
-          setState({
-            status: 'success',
-            properties: data.properties || [],
-          });
-      })
-      .catch((err) => {
-        if (active)
-          setState({
-            status: 'error',
-            message: err.response?.data?.message || err.message,
-          });
+    try {
+      const data = await propertyService.list(toParams(f));
+      if (request !== latest.current) return;
+      const properties = data.properties || [];
+      setState({
+        status: 'success',
+        properties,
+        total: data.total ?? properties.length,
+        page: 1,
+        pages: data.pages ?? 1,
       });
-    return () => {
-      active = false;
-    };
+    } catch (err) {
+      if (request !== latest.current) return;
+      setState({
+        status: 'error',
+        message: err.response?.data?.message || err.message,
+      });
+    }
   }
 
-  useEffect(() => load(EMPTY_FILTERS), []);
+  async function loadMore() {
+    const request = ++latest.current;
+    const page = state.page + 1;
+    setState((s) => ({ ...s, more: 'loading' }));
+    try {
+      const data = await propertyService.list({
+        ...toParams(activeFilters),
+        page,
+      });
+      if (request !== latest.current) return;
+      setState((s) => {
+        // A listing added meanwhile pushes others onto the next page.
+        const shown = new Set(s.properties.map((p) => p._id));
+        const added = data.properties.filter((p) => !shown.has(p._id));
+        return {
+          ...s,
+          properties: [...s.properties, ...added],
+          total: data.total,
+          page,
+          pages: data.pages,
+          more: undefined,
+        };
+      });
+    } catch {
+      if (request !== latest.current) return;
+      setState((s) => ({ ...s, more: 'error' }));
+    }
+  }
+
+  useEffect(() => {
+    load(EMPTY_FILTERS);
+    return () => {
+      latest.current++; // ignore answers that arrive after leaving the page
+    };
+  }, []);
 
   function updateField(e) {
     setFilters({ ...filters, [e.target.name]: e.target.value });
@@ -98,8 +134,7 @@ export default function Properties() {
           </div>
           {state.status === 'success' && (
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-navy bg-white/80 border border-navy/20 px-4 py-2 rounded-full">
-              {state.properties.length} listing
-              {state.properties.length === 1 ? '' : 's'}
+              {`${state.total} listing${state.total === 1 ? '' : 's'}`}
             </p>
           )}
         </div>
@@ -251,6 +286,24 @@ export default function Properties() {
             {state.properties.map((p) => (
               <PropertyCard key={p._id} property={p} />
             ))}
+          </div>
+        )}
+
+        {state.status === 'success' && state.page < state.pages && (
+          <div className="mt-12 text-center">
+            {state.more === 'error' && (
+              <p role="alert" className="mb-4 text-sm text-error-dark">
+                Could not load more listings. Please try again.
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={loadMore}
+              disabled={state.more === 'loading'}
+              className="text-sm font-medium bg-white border border-line hover:border-brand/40 hover:text-brand text-ink px-6 py-2.5 rounded-full disabled:opacity-50 transition"
+            >
+              {state.more === 'loading' ? 'Loading…' : 'Show more'}
+            </button>
           </div>
         )}
       </div>

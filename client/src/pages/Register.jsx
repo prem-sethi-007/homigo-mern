@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import FormField from '../components/FormField';
 
 export default function Register() {
   const { register } = useAuth();
   const navigate = useNavigate();
+  const { state } = useLocation(); // { from } when another page sent the user here
 
   const [form, setForm] = useState({
     name: '',
@@ -28,7 +29,7 @@ export default function Register() {
     setSubmitting(true);
     try {
       await register(form);
-      navigate('/dashboard');
+      navigate(state?.from || '/dashboard', { replace: true });
     } catch (err) {
       setError(err.response?.data?.message || 'Registration failed');
     } finally {
@@ -122,7 +123,7 @@ export default function Register() {
 
       <p className="text-sm text-muted mt-6 text-center">
         Already have an account?{' '}
-        <Link to="/login" className="text-brand-dark font-medium hover:underline">
+        <Link to="/login" state={state} className="text-brand-dark font-medium hover:underline">
           Log in
         </Link>
       </p>

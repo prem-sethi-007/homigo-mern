@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import { propertyService } from '../services/propertyService';
 import { getFallbackImage } from '../utils/propertyImage';
 
@@ -109,6 +110,8 @@ function Detail({ property }) {
     owner,
   } = property;
 
+  const { user } = useAuth();
+  const location = useLocation();
   const [imgFailed, setImgFailed] = useState(false);
   const heroSrc =
     !imgFailed && images[0] ? images[0] : getFallbackImage(property).hero;
@@ -243,6 +246,15 @@ function Detail({ property }) {
                 >
                   Contact owner
                 </a>
+              ) : !user ? (
+                // The server sends the owner's email only to logged-in users.
+                <Link
+                  to="/login"
+                  state={{ from: location }}
+                  className="mt-6 block text-center bg-brand-gradient text-white hover:brightness-110 px-5 py-3 rounded-full text-sm font-medium transition shadow-glow"
+                >
+                  Log in to contact owner
+                </Link>
               ) : (
                 <button
                   disabled

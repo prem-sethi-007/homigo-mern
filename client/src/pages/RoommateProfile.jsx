@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { roommateService } from '../services/roommateService';
 import FormField from '../components/FormField';
+import { toList } from '../utils/lists';
 
 const EMPTY = {
   age: '',
@@ -34,21 +35,6 @@ function hydrate(p) {
     pets: p.pets || '',
     bio: p.bio || '',
   };
-}
-
-// "HSR, Koramangala, hsr" -> ['HSR', 'Koramangala'] (trimmed, no empties,
-// no case-insensitive duplicates).
-function toList(text) {
-  const seen = new Set();
-  return text
-    .split(',')
-    .map((s) => s.trim())
-    .filter((s) => {
-      const key = s.toLowerCase();
-      if (!s || seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
 }
 
 // Empty optional fields are sent as null (not undefined): JSON drops

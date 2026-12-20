@@ -18,6 +18,7 @@ import Roommates from './pages/Roommates';
 import Recommended from './pages/Recommended';
 import RoommateDetails from './pages/RoommateDetails';
 import RoommateProfile from './pages/RoommateProfile';
+import NotFound from './pages/NotFound';
 import ScrollToTop from './components/ScrollToTop';
 
 export default function App() {
@@ -108,6 +109,7 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
+              <Route path="*" element={<NotFound />} />
             </Routes>
           </main>
           <Footer />

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import FormField from './FormField';
+import { toList, toUrlList } from '../utils/lists';
 
 const EMPTY = {
   title: '',
@@ -32,21 +33,6 @@ function hydrate(p) {
   };
 }
 
-// "wifi, Parking, WiFi" -> ['wifi', 'Parking'] (trimmed, no empties, no
-// case-insensitive duplicates).
-function toList(text) {
-  const seen = new Set();
-  return text
-    .split(',')
-    .map((s) => s.trim())
-    .filter((s) => {
-      const key = s.toLowerCase();
-      if (!s || seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-}
-
 // Optional fields left empty are sent as null (not undefined): JSON drops
 // undefined, so the server would never learn that a field was cleared.
 function toPayload(f) {
@@ -60,7 +46,7 @@ function toPayload(f) {
     bedrooms: f.bedrooms === '' ? null : Number(f.bedrooms),
     furnishing: f.furnishing || null,
     amenities: toList(f.amenities),
-    images: toList(f.images),
+    images: toUrlList(f.images),
     available: !!f.available,
   };
 }
