@@ -17,6 +17,16 @@ const UPDATABLE_FIELDS = [
   'available',
 ];
 
+const PAGE_SIZE = 12;
+const MAX_PAGE_SIZE = 50;
+
+// "3" -> 3, missing -> fallback, anything else ("0", "1.5", "abc") -> null.
+function positiveInt(value, fallback) {
+  if (value === undefined || value === '') return fallback;
+  const n = Number(value);
+  return Number.isSafeInteger(n) && n > 0 ? n : null;
+}
+
 // Copies only the allowed fields. A field sent as null means "clear it":
 // it becomes undefined, which Mongoose removes from the document.
 function pickAllowed(body) {
@@ -46,6 +56,15 @@ async function getProperties(req, res) {
   try {
     const { city, minRent, maxRent, type } = req.query;
     const query = {};
+
+    const page = positiveInt(req.query.page, 1);
+    const size = positiveInt(req.query.limit, PAGE_SIZE);
+    if (!page || !size) {
+      return res
+        .status(400)
+        .json({ message: 'page and limit must be positive whole numbers' });
+    }
+    const limit = Math.min(size, MAX_PAGE_SIZE);
 
     if (typeof city === 'string' && city.trim()) {
       const safe = city.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -77,10 +96,17 @@ async function getProperties(req, res) {
     }
     if (Object.keys(rent).length) query.rent = rent;
 
-    const properties = await Property.find(query)
-      .populate('owner', 'name city')
-      .sort({ createdAt: -1 });
-    res.json({ properties });
+    const [properties, total] = await Promise.all([
+      Property.find(query)
+        .populate('owner', 'name city')
+        // _id breaks ties, so listings saved at the same moment keep one order
+        // and none is repeated or skipped between pages.
+        .sort({ createdAt: -1, _id: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit),
+      Property.countDocuments(query),
+    ]);
+    res.json({ properties, total, page, pages: Math.ceil(total / limit) });
   } catch (err) {
     console.error('getProperties error:', err);
     res.status(500).json({ message: 'Server error' });
@@ -92,9 +118,10 @@ async function getPropertyById(req, res) {
     if (!mongoose.isValidObjectId(req.params.id)) {
       return res.status(404).json({ message: 'Property not found' });
     }
+    // This page is public. The owner's email is only for logged-in users.
     const property = await Property.findById(req.params.id).populate(
       'owner',
-      'name email city'
+      req.user ? 'name email city' : 'name city'
     );
     if (!property) {
       return res.status(404).json({ message: 'Property not found' });

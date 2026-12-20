@@ -58,4 +58,8 @@ const propertySchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// Used by the public list (newest first) and by "My listings".
+propertySchema.index({ createdAt: -1, _id: -1 });
+propertySchema.index({ owner: 1, createdAt: -1 });
+
 module.exports = mongoose.model('Property', propertySchema);

@@ -1,5 +1,9 @@
 const express = require('express');
-const { protect, requireRole } = require('../middleware/authMiddleware');
+const {
+  protect,
+  optionalAuth,
+  requireRole,
+} = require('../middleware/authMiddleware');
 const {
   createProperty,
   getProperties,
@@ -15,7 +19,7 @@ router.get('/', getProperties);
 
 router.get('/mine/list', protect, requireRole('owner'), getMyProperties);
 
-router.get('/:id', getPropertyById);
+router.get('/:id', optionalAuth, getPropertyById);
 
 router.post('/', protect, requireRole('owner'), createProperty);
 
