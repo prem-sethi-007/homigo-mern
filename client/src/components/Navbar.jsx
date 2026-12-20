@@ -1,3 +1,4 @@
+import { startTransition } from 'react';
 import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
@@ -18,8 +19,12 @@ export default function Navbar() {
   const navigate = useNavigate();
 
   function handleLogout() {
-    logout();
-    navigate('/');
+    // Both changes in one step. Otherwise a private page notices the logout
+    // first and sends the user to the login page instead of home.
+    startTransition(() => {
+      logout();
+      navigate('/');
+    });
   }
 
   return (
@@ -70,7 +75,7 @@ export default function Navbar() {
             <>
               <NavLink
                 to="/login"
-                className="text-sm text-muted hover:text-brand transition hidden sm:inline"
+                className="text-sm text-muted hover:text-brand transition"
               >
                 Log in
               </NavLink>
@@ -83,6 +88,21 @@ export default function Navbar() {
             </>
           )}
         </div>
+      </div>
+
+      {/* Phones: the links above are hidden, so they get a row of their own. */}
+      <div className="md:hidden border-t border-line flex items-center justify-center gap-8 h-11">
+        <NavLink to="/properties" className={navClass}>
+          Properties
+        </NavLink>
+        <NavLink to="/roommates" className={navClass}>
+          Roommates
+        </NavLink>
+        {user && (
+          <NavLink to="/favorites" className={navClass}>
+            Favorites
+          </NavLink>
+        )}
       </div>
     </nav>
   );

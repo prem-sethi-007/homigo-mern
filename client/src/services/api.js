@@ -25,4 +25,23 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// Called when the server no longer accepts the saved login (it lasts 7 days).
+let onSessionEnd = () => {};
+export function setSessionEndHandler(handler) {
+  onSessionEnd = handler;
+}
+
+api.interceptors.response.use(undefined, (err) => {
+  const { status, config } = err.response || {};
+  if (status === 401 && config.url !== '/auth/login') {
+    // Only if the refused token is still the saved one: a late answer to an old
+    // request must not end a login made since then.
+    const saved = localStorage.getItem('homigo_token');
+    if (saved && config.headers.Authorization === `Bearer ${saved}`) {
+      onSessionEnd();
+    }
+  }
+  return Promise.reject(err);
+});
+
 export default api;
